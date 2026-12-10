@@ -1,6 +1,6 @@
 [package]
 name = "print3d-claude"
-version = "0.1.0"
+version = "0.4.0"
 description = "Générer, visualiser et envoyer des pièces 3D vers Bambu Studio avec Claude"
 edition = "2021"
 
@@ -14,10 +14,17 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
+tauri-plugin-updater = "2"
+tauri-plugin-process = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 base64 = "0.22"
+tokio = { version = "1", features = ["time"] }
+tiny_http = "0.12"
+qrcode = { version = "0.14", default-features = false, features = ["svg"] }
+local-ip-address = "0.6"
+getrandom = "0.3"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 keyring = { version = "3", features = ["apple-native"] }

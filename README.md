@@ -16,15 +16,36 @@ ou tu l'ouvres directement dans Bambu Studio pour lancer l'impression.
 
 - Clé API stockée dans le **trousseau du système** (Keychain macOS / Gestionnaire d'identifiants Windows), jamais en clair, jamais exposée à l'interface web.
 - Projets (conversation + code) sauvegardés localement : on peut rouvrir une pièce et demander une modification.
-- Code modifiable à la main dans l'onglet « Code OpenSCAD », puis « Recompiler ».
+- Code modifiable à la main dans l'onglet « Code », puis « Recompiler ».
+- **Réglages de la pièce** : les paramètres du modèle (menus, curseurs, cases) se règlent dans l'appli, sans OpenSCAD.
+- **Annuler / Rétablir** (Ctrl+Z / Ctrl+Maj+Z) : retour à n'importe quelle version précédente de la pièce.
+- **Cotes en cm** affichées sur la pièce, vues Dessus / Face / Côté / Plateau.
+- **📱 Téléphone** : QR code à scanner avec l'iPhone (même Wi-Fi) pour envoyer photos, PDF ou .stl directement dans l'appli.
+  Windows demande une fois l'autorisation réseau : cliquer « Autoriser ».
+- **Budget** : coût estimé en € par mois, avec plafond (Réglages) au-delà duquel l'appli demande confirmation.
+- Erreurs expliquées simplement ; réessai automatique quand l'API est saturée.
+- Glisser-déposer de photos, PDF ou .stl sur la fenêtre.
+
+## Publier une mise à jour (les applis installées se mettent à jour seules)
+
+1. `npm run set-version 0.5.0` (change la version dans les 3 fichiers).
+2. Commit + Push.
+3. GitHub → **Actions** → « Publier une version » → **Run workflow** (tu peux écrire les nouveautés : elles s'affichent dans la fenêtre de mise à jour).
+4. ~15 min plus tard, la release `v0.5.0` est publiée avec `latest.json`. Au prochain démarrage (ou dans les 6 h), l'appli propose « Mettre à jour maintenant », télécharge, installe et redémarre.
+
+Prérequis (une seule fois) :
+- Le dépôt doit être **public** (sinon l'appli ne peut pas lire `latest.json`).
+- Secrets GitHub (Settings → Secrets and variables → Actions) :
+  - `TAURI_SIGNING_PRIVATE_KEY` = contenu du fichier `.updater-key/print3d.key`
+  - `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` = contenu de `.updater-key/mot-de-passe.txt`
+- Garde une copie de la clé en lieu sûr (gestionnaire de mots de passe) : **sans elle, plus aucune mise à jour possible** pour les applis déjà installées.
+- La première version avec la mise à jour automatique (0.4.0) doit être installée à la main ; les suivantes arrivent toutes seules.
 
 ## Obtenir les installateurs (.dmg / .msi) — le plus simple
 
 1. Crée un dépôt GitHub (privé, ça marche) et pousse ce dossier.
-2. Onglet **Actions** → « Build Windows + Mac » → **Run workflow**.
-3. ~15 min plus tard : télécharge les artifacts `print3d-macos-latest` (.dmg universel Intel + Apple Silicon) et `print3d-windows-latest` (.msi + .exe).
-
-Pour une release : `git tag v0.1.0 && git push --tags` → brouillon de release avec les installateurs.
+2. Onglet **Actions** → « Publier une version » → **Run workflow**.
+3. ~15 min plus tard : les installateurs sont dans **Releases** (.dmg universel Intel + Apple Silicon, .msi et .exe pour Windows).
 
 ## Compiler soi-même
 

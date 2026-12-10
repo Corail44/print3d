@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Envoyer à Print3D</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 18px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #0f1115; color: #e6e8ec; padding: 24px 18px 40px; }
+  h1 { font-size: 24px; margin: 4px 0 6px; }
+  h1 span { color: #e8772e; }
+  p.lead { color: #9aa2b1; margin: 0 0 22px; }
+  label.btn { display: flex; align-items: center; gap: 14px; width: 100%; padding: 20px 18px; margin-bottom: 14px; border-radius: 16px; background: #1e222a; border: 1px solid #2a2f39; font-size: 20px; font-weight: 600; }
+  label.btn.main { background: #e8772e; border-color: #e8772e; color: #fff; }
+  label.btn .ico { font-size: 30px; }
+  label.btn small { display: block; font-weight: 400; font-size: 14px; opacity: .8; }
+  input[type=file] { display: none; }
+  #list { margin-top: 18px; display: flex; flex-direction: column; gap: 10px; }
+  .item { display: flex; align-items: center; gap: 12px; background: #171a20; border-radius: 12px; padding: 10px 12px; font-size: 16px; }
+  .item img { width: 52px; height: 52px; object-fit: cover; border-radius: 8px; }
+  .item .st { margin-left: auto; font-size: 22px; }
+  .item.err { color: #ffb3ad; }
+  #done { display: none; margin-top: 20px; padding: 16px; border-radius: 14px; background: #183326; color: #8fe0b5; font-size: 18px; text-align: center; }
+</style>
+</head>
+<body>
+  <h1>Envoyer à <span>Print3D</span></h1>
+  <p class="lead">Les photos et fichiers arrivent directement dans l'appli sur l'ordinateur.</p>
+
+  <label class="btn main"><span class="ico">📷</span><span>Prendre une photo<small>de l'objet à reproduire ou à ranger</small></span>
+    <input type="file" accept="image/*" capture="environment" data-kind="photo"></label>
+
+  <label class="btn"><span class="ico">🖼️</span><span>Choisir dans mes photos<small>une ou plusieurs</small></span>
+    <input type="file" accept="image/*" multiple data-kind="photo"></label>
+
+  <label class="btn"><span class="ico">📁</span><span>Envoyer un fichier<small>modèle 3D (.stl) ou document PDF</small></span>
+    <input type="file" accept=".stl,.pdf,application/pdf,model/stl,application/sla,application/octet-stream" multiple data-kind="file"></label>
+
+  <div id="list"></div>
+  <div id="done">✓ Bien reçu sur l'ordinateur. Tu peux revenir à l'appli.</div>
+
+<script>
+const UPLOAD = "__UPLOAD_URL__";
+const list = document.getElementById("list");
+const done = document.getElementById("done");
+
+// Réduit les photos (et convertit les HEIC de l'iPhone) en JPEG de 1600 px max.
+async function shrink(file) {
+  try {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * scale);
+    c.height = Math.round(bmp.height * scale);
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.85));
+    return { blob, type: "image/jpeg", name: file.name.replace(/\.\w+$/, "") + ".jpg" };
+  } catch (e) {
+    return { blob: file, type: file.type || "image/jpeg", name: file.name };
+  }
+}
+
+function typeFor(file) {
+  const n = file.name.toLowerCase();
+  if (n.endsWith(".stl")) return "model/stl";
+  if (n.endsWith(".pdf")) return "application/pdf";
+  return file.type || "application/octet-stream";
+}
+
+async function send(file, kind) {
+  const row = document.createElement("div");
+  row.className = "item";
+  const label = document.createElement("span");
+  label.textContent = file.name;
+  const st = document.createElement("span");
+  st.className = "st";
+  st.textContent = "⏳";
+  if (kind === "photo") {
+    const img = document.createElement("img");
+    img.src = URL.createObjectURL(file);
+    row.appendChild(img);
+  }
+  row.append(label, st);
+  list.prepend(row);
+  try {
+    const p = kind === "photo" ? await shrink(file) : { blob: file, type: typeFor(file), name: file.name };
+    const res = await fetch(UPLOAD, {
+      method: "POST",
+      headers: { "Content-Type": p.type, "X-File-Name": encodeURIComponent(p.name) },
+      body: p.blob,
+    });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Erreur " + res.status);
+    st.textContent = "✓";
+    done.style.display = "block";
+  } catch (e) {
+    row.classList.add("err");
+    st.textContent = "✗";
+    label.textContent = file.name + " — " + (e.message || "échec, vérifie le Wi-Fi");
+  }
+}
+
+document.querySelectorAll("input[type=file]").forEach(input => {
+  input.addEventListener("change", async () => {
+    done.style.display = "none";
+    for (const f of input.files) await send(f, input.dataset.kind);
+    input.value = "";
+  });
+});
+</script>
+</body>
+</html>

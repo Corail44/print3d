@@ -1,9 +1,18 @@
-name: Build Windows + Mac
+name: Publier une version
+
+# Lancement : onglet Actions → « Publier une version » → Run workflow.
+# La version publiée est celle de src-tauri/tauri.conf.json (npm run set-version 0.4.0 pour la changer).
+# Les applis installées détectent la nouvelle version et proposent la mise à jour.
 
 on:
+  workflow_dispatch:
+    inputs:
+      notes:
+        description: "Nouveautés (affichées dans la fenêtre de mise à jour)"
+        required: false
+        default: "Améliorations et corrections."
   push:
     tags: ["v*"]
-  workflow_dispatch:
 
 jobs:
   build:
@@ -39,18 +48,13 @@ jobs:
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
-          tagName: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
-          releaseName: "Print3D Claude ${{ github.ref_name }}"
-          releaseDraft: true
+          tagName: v__VERSION__
+          releaseName: "Print3D Claude v__VERSION__"
+          releaseBody: ${{ github.event.inputs.notes || 'Améliorations et corrections.' }}
+          releaseDraft: false
+          prerelease: false
+          includeUpdaterJson: true
           args: ${{ matrix.args }}
-
-      # Sans tag : les installateurs sont disponibles en « artifacts » du workflow
-      - uses: actions/upload-artifact@v4
-        if: github.ref_type != 'tag'
-        with:
-          name: print3d-${{ matrix.platform }}
-          path: |
-            src-tauri/target/**/release/bundle/dmg/*.dmg
-            src-tauri/target/**/release/bundle/msi/*.msi
-            src-tauri/target/**/release/bundle/nsis/*.exe
